@@ -51,10 +51,10 @@ public static class Scanner {
         while(count<bytes.Length && (n=stream.Read(bytes,count,bytes.Length-count))>0) count+=n;
         return Encoding.ASCII.GetString(bytes,0,count).Replace("\0","").ToLowerInvariant();
     }
-    // Only extract from exact known samples. Arbitrary scripts may contain private URLs.
+    // Skip credentials and retain only hostnames from flagged content.
     static string Endpoints(string text) {
         var hosts=new List<string>();
-        foreach(Match match in Regex.Matches(text,@"https?://([a-z0-9.-]{3,253})(?=[:/\s""'?#]|$)")) {
+        foreach(Match match in Regex.Matches(text,@"https?://([a-z0-9.-]{3,253})(?=(:[0-9]{1,5})?[/\s""'?#]|(:[0-9]{1,5})?$)")) {
             string host=match.Groups[1].Value.TrimEnd('.');
             if(host.IndexOf('.')<1 || Uri.CheckHostName(host)==UriHostNameType.Unknown || hosts.Contains(host)) continue;
             hosts.Add(host);
@@ -126,7 +126,7 @@ public static class Scanner {
                 else if(link && (Launcher(s) || Any(s,".js",".vbs",".cmd",".bat",".ps1",".hta",".wsf"))) kind="Shortcut with command or script reference";
                 else if(script && (Suspicious(s) || (a & (FileAttributes.Hidden | FileAttributes.System))!=0)) kind="Suspicious or hidden script";
                 else if(name=="autorun.inf" && Any(s,"open=","shellexecute=")) kind="AutoRun launch command";
-                if(kind!=null) Hits.Add(new Hit { Path=p,Hash=hash,Confirmed=known,Kind=kind,Indicators=known ? Endpoints(s) : "" });
+                if(kind!=null) Hits.Add(new Hit { Path=p,Hash=hash,Confirmed=known,Kind=kind,Indicators=(known || (script && Suspicious(s)) || (link && Launcher(s))) ? Endpoints(s) : "" });
             }
         }
     }
@@ -166,4 +166,5 @@ public static class Scanner {
         return session.Hits;
     }
 }
+
 
