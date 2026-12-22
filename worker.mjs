@@ -119,8 +119,12 @@ async function review(request,env,ctx){
    const id=crypto.randomUUID(),code=String(crypto.getRandomValues(new Uint32Array(1))[0]%100000000).padStart(8,'0');
    const send=async()=>{
     if(!emailOK(email))return;
-    const saved=await sql('INSERT INTO challenge(email,id,digest,created) SELECT email,?,?,? FROM reviewers WHERE email=? ON CONFLICT(email) DO UPDATE SET id=excluded.id,digest=excluded.digest,created=excluded.created,tries=0 WHERE challenge.created<=?',id,await digest(id+code),now,email,now-60).run();
-    if(saved.meta.changes)await env.EMAIL.send({from:'login@mail.glp-removal.innova.bi',to:email,subject:'Your GLP Removal sign-in code',text:'Your code is '+code+'. Enter it only at review.innova.bi in the browser that requested it. It expires in 10 minutes. Do not share it. Ignore this message if you did not request it.'});
+    const saved=await sql('INSERT INTO challenge(email,id,digest,created) SELECT email,?,?,? FROM reviewers WHERE email=? ON CONFLICT(email) DO UPDATE SET id=excluded.id,digest=excluded.digest,created=excluded.created,tries=0,delivery=NULL WHERE challenge.created<=?',id,await digest(id+code),now,email,now-60).run();
+    if(!saved.meta.changes)return;
+    let status='accepted';
+    try {await env.EMAIL.send({from:'login@mail.glp-removal.innova.bi',to:email,subject:'Your GLP Removal sign-in code',text:'Your code is '+code+'. Enter it only at review.innova.bi in the browser that requested it. It expires in 10 minutes. Do not share it. Ignore this message if you did not request it.'});}
+    catch(e){ status='failed:'+String(e.code||e.name||'unknown').replace(/[^a-z0-9_-]/gi,'').slice(0,50); }
+    await sql('UPDATE challenge SET delivery=? WHERE id=?',status,id).run();
    };
    ctx.waitUntil(send());
    return verify(false,cookie('challenge',id,600));
@@ -206,7 +210,6 @@ export default {
   return reply(201);
  }
 };
-
 
 
 

@@ -34,3 +34,5 @@ The public report service is [GLP Removal](https://glp-removal.innova.bi). Both 
 
 
 
+
+Login troubleshooting: a challenge records a short-lived provider acceptance status or sanitized error category, never the plaintext code. On existing D1 deployments missing this column, apply ALTER TABLE challenge ADD COLUMN delivery TEXT before upgrading. Acceptance is not a delivery receipt. Use Email Sending activity events to confirm delivery to the receiving mail server. The same-origin referrer policy preserves the Origin header for form submissions without sending referrers to other sites.
