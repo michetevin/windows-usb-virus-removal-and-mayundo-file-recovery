@@ -1,20 +1,46 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import worker from './worker.mjs';
-import {generateKeyPairSync,sign} from 'node:crypto';
-const {publicKey,privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
-const enc=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
-const env={OWNER:'owner@example.invalid',ISSUER:'https://test.invalid',AUD:'demo',REPORTS:{},LIMIT:{limit:async()=>({success:true})}};
-globalThis.fetch=async()=>Response.json({keys:[{kid:'demo',...publicKey.export({format:'jwk'})}]});
-function token(claims={}){
- const raw=enc({alg:'RS256',kid:'demo'})+'.'+enc({email:env.OWNER,iss:env.ISSUER,aud:[env.AUD],exp:Date.now()/1000+600,...claims});
- return raw+'.'+sign('RSA-SHA256',Buffer.from(raw),privateKey).toString('base64url');
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+const db=new DatabaseSync(':memory:');
+db.exec('PRAGMA foreign_keys=ON;'+readFileSync('auth.sql','utf8'));
+const owner='owner@example.invalid';
+db.prepare('INSERT INTO reviewers VALUES (?,?)').run(owner,'v1');
+let sent=[];
+const allowed=async()=>({success:true});
+const env={OWNER:owner,REPORTS:{},LIMIT:{limit:allowed},LOGIN_LIMIT:{limit:allowed},EMAIL:{send:async o=>sent.push(o)},AUTH:{prepare(q){
+ const stmt=db.prepare(q);let args=[];
+ return {bind(...a){args=a;return this},run(){return {meta:stmt.run(...args)}},first(){return stmt.get(...args)},all(){return {results:stmt.all(...args)}}};
+}}};
+const base='https://antivirus.innova.bi',origin='https://review.innova.bi';
+async function call(path,cookie='',params=null,headers={}){
+ const body=params?new URLSearchParams(params).toString():null;
+ const jobs=[];
+ const res=await worker.fetch(new Request(origin+path,{method:body?'POST':'GET',body,headers:{origin,cookie,...(body?{'content-type':'application/x-www-form-urlencoded','content-length':String(body.length)}:{}),...headers}}),env,{waitUntil:p=>jobs.push(p)});
+ await Promise.all(jobs);return res;
 }
-const base='https://antivirus.innova.bi';
-const get=(jwt='',data=false)=>worker.fetch(new Request(base+'/dashboard',{headers:{'Cf-Access-Jwt-Assertion':jwt,...(data?{'X-Report-Page':'first'}:{})}}),env);
-for(const jwt of ['',token({email:'other@example.invalid'}),token({exp:1}),token({aud:['other']}),token()+'broken']){
- assert.equal((await get(jwt,true)).status,403);
+const get=(c='',data=false)=>call('/dashboard',c,null,data?{'X-Report-Page':'first'}:{});
+const cookie=res=>res.headers.get('set-cookie').split(';')[0];
+assert.equal((await get('',true)).status,403);
+await call('/code','',{email:'outsider@example.invalid'});
+assert.equal(sent.length,0);
+async function loginAs(email){
+ const c=cookie(await call('/code','',{email}));
+ const code=sent.at(-1).text.match(/\d{8}/)[0];
+ const res=await call('/verify',c,{code});
+ assert.equal(res.status,303);
+ assert.equal((await call('/verify',c,{code})).status,401);
+ return cookie(res);
 }
+const session=await loginAs(owner),email='reader@example.invalid';
+assert.equal((await call('/people',session,{email,action:'add'},{origin:'https://evil.invalid'})).status,403);
+assert.equal((await call('/people',session,{email,action:'add'})).status,303);
+const reader=await loginAs(email);
+assert.equal((await get(reader)).status,200);
+assert.equal((await call('/people',reader)).status,403);
+await call('/people',session,{email,action:'remove'});
+assert.equal((await get(reader,true)).status,403);
 const store=new Map();
 env.REPORTS.put=async(k,v,o)=>{assert.equal(o.expirationTtl,2592000);store.set(k,JSON.parse(v))};
 env.REPORTS.get=async k=>store.get(k);
@@ -25,9 +51,9 @@ for(const version of [1,2]){
  const res=await worker.fetch(new Request(base+'/api/v1/reports',{method:'POST',body,headers:{'Content-Type':'application/json','Content-Length':String(body.length),'X-MayundoGuard-Consent':'reviewed-once-v1'}}),env);
  assert.equal(res.status,201);
 }
-const reports=await (await get(token(),true)).json();
+const reports=await (await get(session,true)).json();
 assert.equal(reports.rows.length,2);
-const html=await (await get(token())).text();
+const html=await (await get(session)).text();
 class Element {
  constructor(){this.value='';this.children=[]}
  replaceChildren(){this.children=[]}
@@ -47,12 +73,16 @@ nodes['#filter'].value='connection';nodes['#filter'].onchange();
 const row=list.children[0];row.open=true;row.ontoggle();
 assert.equal(row.children.length,2);
 assert.match(JSON.stringify(row),/test\[\.\]invalid/);
-console.log('Owner checks, expiry, v1/v2 ingestion, inbox, hash groups, domain filters and details passed.');
+console.log('OTP, revocation, v1/v2 ingestion, inbox, hash groups, domain filters and details passed.');
 const alias='https://glp-removal.innova.bi';
 const login=await worker.fetch(new Request(alias+'/dashboard'),env);
-assert.equal(login.status,302);
-assert.equal(login.headers.get('location'),base+'/dashboard');
+assert.equal(login.status,303);
+assert.equal(login.headers.get('location'),origin+'/');
 assert.match(await (await worker.fetch(new Request(alias),env)).text(),/GLP Removal/);
 assert.equal((await worker.fetch(new Request(alias+'/api/v1/reports'),env)).status,405);
 
 
+
+
+await call('/logout',session,{submit:'ok'});
+assert.equal((await get(session,true)).status,403);
