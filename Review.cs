@@ -40,9 +40,9 @@ static class Review {
             return serializer.Serialize(obj)==json;
         } catch {return false;}
     }
-    public static bool Confirm(Form parent,string payload) {
+    static bool Confirm(Form parent,string payload) {
         using(var f=new Form {Text="Review before sending",Width=720,Height=470,StartPosition=FormStartPosition.CenterParent,MinimizeBox=false}){
-            var note=new Label {Dock=DockStyle.Top,Height=95,Text="Send only the text below to "+Endpoint+"?\r\nHostnames can be private. The server also sees your IP address. No files, file paths, user names or raw DNS logs are attached. Cancel keeps it local.",Padding=new Padding(10)};
+            var note=new Label {Dock=DockStyle.Top,Height=128,Text="Send only the text below to "+Endpoint+"?\r\nInnova keeps this summary for 30 days. Hostnames can be private. The server also sees your IP address. No files, file paths, user names or raw DNS logs are attached. Cancel keeps it local.",Padding=new Padding(10)};
             var body=new TextBox {Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Text=payload};
             var buttons=new FlowLayoutPanel {Dock=DockStyle.Bottom,Height=52};
             var cancel=new Button {Text="Keep local",AutoSize=true,DialogResult=DialogResult.Cancel};
@@ -53,9 +53,18 @@ static class Review {
             return f.ShowDialog(parent)==DialogResult.Yes;
         }
     }
-    public static void Send(string payload) {
+    internal static async System.Threading.Tasks.Task<bool> Submit(string payload,Func<string,bool> confirm,Action<string> transport) {
+        if(!Valid(payload) || !confirm(payload)) return false;
+        await System.Threading.Tasks.Task.Run(()=>transport(payload));
+        return true;
+    }
+    public static System.Threading.Tasks.Task<bool> RequestApproval(Form parent,string payload) {
+        return Submit(payload,s=>Confirm(parent,s),Send);
+    }
+    static void Send(string payload) {
         var data=Encoding.UTF8.GetBytes(payload);
         var r=(HttpWebRequest)WebRequest.Create(Endpoint);
+        r.Headers["X-MayundoGuard-Consent"]="reviewed-once-v1";
         r.AllowAutoRedirect=false; r.UseDefaultCredentials=false;r.Method="POST";r.ContentType="application/json";
         r.Timeout=12000;r.ReadWriteTimeout=12000;r.ContentLength=data.Length;r.KeepAlive=false;
         using(var stream=r.GetRequestStream()) stream.Write(data,0,data.Length);
@@ -63,5 +72,6 @@ static class Review {
             if(response.StatusCode!=HttpStatusCode.Created) throw new IOException("Unconfirmed delivery.");
     }
 }
+
 
 

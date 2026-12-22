@@ -34,6 +34,13 @@ static class WorkflowTests {
         Require(Protection.Matches("Helper","wscript.exe \"C:\\test\\profile.js\"",@"C:\test\profile.js"));
         Require(!Protection.Matches("Helper","wscript.exe other.js",@"C:\test\profile.js"));
         Require(!Protection.Matches("GPLControl",@"C:\elsewhere\GPLControl.exe",@"C:\test\GPLControl.exe"));
-        Console.WriteLine("Native workflow tests passed");
+        int sent=0;
+        Action<string> transport=s=>{Require(s==payload);sent++;};
+        Require(!Review.Submit(payload,s=>false,transport).GetAwaiter().GetResult() && sent==0);
+        Require(Review.Submit(payload,s=>s==payload,transport).GetAwaiter().GetResult() && sent==1);
+        Require(!Review.Submit(payload,s=>false,transport).GetAwaiter().GetResult() && sent==1);
+        Require(!Review.Submit("{}",s=>true,transport).GetAwaiter().GetResult() && sent==1);
+        Console.WriteLine("Consent and native workflow tests passed");
     }
 }
+

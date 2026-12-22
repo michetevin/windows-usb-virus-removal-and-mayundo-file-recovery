@@ -8,9 +8,10 @@ $common = @('/nologo','/optimize+','/r:System.Management.dll','/r:System.Securit
 if ($LASTEXITCODE) {throw 'Test build failed'}
 & .\bin\Tests.exe
 if ($LASTEXITCODE) {throw 'Tests failed'}
-& $csc /target:winexe /out:bin\MayundoGuard-0.3.exe @common
+& $csc /target:winexe /out:bin\MayundoGuard-0.3.1.exe @common
 if ($LASTEXITCODE) {throw 'Build failed'}
-(Get-FileHash .\bin\MayundoGuard-0.3.exe).Hash + '  MayundoGuard-0.3.exe' | Set-Content -Encoding ascii bin\SHA256SUMS.txt
+(Get-FileHash .\bin\MayundoGuard-0.3.1.exe).Hash + '  MayundoGuard-0.3.1.exe' | Set-Content -Encoding ascii bin\SHA256SUMS.txt
+
 
 
 
