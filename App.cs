@@ -32,7 +32,7 @@ class Guard : Form {
         bar.Controls.Add(b);
     }
     public Guard() {
-        Text="MayundoGuard   /   Offline USB inspection   /   0.1 beta";
+        Text="MayundoGuard   /   Offline USB inspection   /   0.2 beta";
         Font=new Font("Segoe UI",10); ClientSize=new Size(1000,590); MinimumSize=new Size(780,510);
         Controls.AddRange(new Control[]{rows,details,status,bar});
         rows.Columns.Add("Evidence",110); rows.Columns.Add("Finding",265); rows.Columns.Add("Location (local only)",370); rows.Columns.Add("Static hosts",220);
@@ -105,6 +105,8 @@ class Guard : Form {
             foreach(var h in hits) {
                 rows.Items.Add(new ListViewItem(new[]{h.Confirmed?"EXACT":"Review",h.Kind,h.Path,h.Indicators}){Tag=h});
                 Log(Summary(h));
+                if(h.Kind.StartsWith("Explorer/MAYUNDO")) Log("Keep the folder intact. Use the recovery guide after quarantine and rescan.");
+                if(h.Indicators.Length>0) Log("Static hosts can include metadata such as XML namespaces. A URL does not prove contact.");
             }
             var events=await Task.Run(()=>History.Read(hits.SelectMany(h=>h.Indicators.Split(','))).ToList());
             foreach(string line in events) Log(line);
@@ -144,4 +146,5 @@ class Guard : Form {
         }
     }
 }
+
 

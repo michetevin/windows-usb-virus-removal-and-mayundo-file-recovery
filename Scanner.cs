@@ -99,7 +99,7 @@ public static class Scanner {
                         if(Skip(a)) { Warn("Linked or offline items skipped."); continue; }
                         if((a & FileAttributes.Directory)!=0) {
                             if(Path.GetFileName(p).Equals("MAYUNDO",StringComparison.OrdinalIgnoreCase))
-                                Hits.Add(new Hit {Path=p,Hash="",Kind="Suspicious folder name"});
+                                Hits.Add(new Hit {Path=p,Hash="",Kind=Path.GetFileName(dir).Equals("Explorer",StringComparison.OrdinalIgnoreCase) ? "Explorer/MAYUNDO - preserve contents" : "MAYUNDO folder - review only"});
                             Walk(p,depth+1);
                         }
                         else Inspect(p,a);
@@ -156,7 +156,7 @@ public static class Scanner {
         try {
             using(var key=Registry.CurrentUser.OpenSubKey(run,false)) {
                 if(key!=null) foreach(string value in new[]{"Helper","GPLControl"}) {
-                    if(key.GetValue(value,null,RegistryValueOptions.DoNotExpandEnvironmentNames)!=null)
+                    if(!String.IsNullOrWhiteSpace(key.GetValue(value,null,RegistryValueOptions.DoNotExpandEnvironmentNames) as string))
                         session.Hits.Add(new Hit {Path=@"HKCU\"+run+@"\"+value,Hash="",Kind="Startup value name match"});
                 }
             }
@@ -166,5 +166,6 @@ public static class Scanner {
         return session.Hits;
     }
 }
+
 
 
