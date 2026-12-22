@@ -36,7 +36,7 @@ class Guard : Form {
         bar.Controls.Add(b);
     }
     public Guard() {
-        Text="MayundoGuard   /   Offline USB inspection   /   0.3.1 beta";
+        Text="MayundoGuard   /   Offline USB inspection   /   0.4 beta";
         Font=new Font("Segoe UI",10); ClientSize=new Size(1080,660); MinimumSize=new Size(780,510);
         Controls.AddRange(new Control[]{rows,details,status,bar});
         rows.Columns.Add("Evidence",110); rows.Columns.Add("Finding",265); rows.Columns.Add("Location (local only)",370); rows.Columns.Add("Static hosts",220);
@@ -101,10 +101,11 @@ class Guard : Form {
         File.AppendAllText(report,entry);
         details.AppendText(entry);
     }
+    List<string> evidenceEvents=new List<string>();
     void SaveReview(string outcome) {
         if(current.Count==0 && reviewFile==null) return;
         if(reviewFile==null) reviewFile=Path.ChangeExtension(report,"review.json");
-        File.WriteAllText(reviewFile,Review.Payload(current,root==null?"pc":"drive",outcome),new System.Text.UTF8Encoding(false));
+        File.WriteAllText(reviewFile,Review.Payload(current,root==null?"pc":"drive",outcome,evidenceEvents),new System.Text.UTF8Encoding(false));
     }
     async void Scan(string path) {
         if(!bar.Enabled || working) return;
@@ -124,6 +125,7 @@ class Guard : Form {
             foreach(string note in notes) Log(note);
             ShowHits(current);
             var events=await Task.Run(()=>History.Read(current.SelectMany(h=>h.Indicators.Split(','))).ToList());
+            evidenceEvents=events;
             foreach(string line in events) Log(line);
             canRestore=volume!=null && Recovery.Locate(root)!=null && new[]{"FAT32","exFAT"}.Contains(new DriveInfo(root).DriveFormat);
             status.Text=current.Count+" findings, "+current.Count(h=>h.Confirmed)+" exact matches. "+notes.Count+" coverage warnings.";
@@ -232,6 +234,7 @@ class Guard : Form {
         }
     }
 }
+
 
 
 

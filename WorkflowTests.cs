@@ -34,6 +34,9 @@ static class WorkflowTests {
         Require(Protection.Matches("Helper","wscript.exe \"C:\\test\\profile.js\"",@"C:\test\profile.js"));
         Require(!Protection.Matches("Helper","wscript.exe other.js",@"C:\test\profile.js"));
         Require(!Protection.Matches("GPLControl",@"C:\elsewhere\GPLControl.exe",@"C:\test\GPLControl.exe"));
+        var matched=Review.Payload(new[]{hit},"drive","detected",new[]{"time DNS query test.invalid","time Sysmon connection test.invalid","time DNS query secret.invalid"});
+        Require(Review.Valid(matched) && matched.Contains("dns+connection") && !matched.Contains("secret.invalid"));
+        Require(!Review.Valid(matched.Replace("dns+connection","invalid")));
         int sent=0;
         Action<string> transport=s=>{Require(s==payload);sent++;};
         Require(!Review.Submit(payload,s=>false,transport).GetAwaiter().GetResult() && sent==0);
@@ -43,4 +46,5 @@ static class WorkflowTests {
         Console.WriteLine("Consent and native workflow tests passed");
     }
 }
+
 
