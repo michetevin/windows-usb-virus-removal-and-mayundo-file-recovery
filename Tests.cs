@@ -15,11 +15,12 @@ class TestRunner {
         File.WriteAllText(Path.Combine(recovery,"note.txt"),"document");
         var folder=Scanner.Scan(dir,null).Single(h=>h.Path==recovery);
         if(folder.Confirmed || !folder.Kind.StartsWith("Explorer/MAYUNDO")) throw new Exception("Recovery folder classification");
-        VaultTests.Run(dir);
+        WorkflowTests.Run(dir); VaultTests.Run(dir);
         using(var app=new Guard()) { if(app.Controls.Count<4) throw new Exception("UI"); }
         foreach(var s in History.Read(new[]{"example.invalid"})) Console.WriteLine(s);
         Console.WriteLine("Inert tests passed");
     }
 }
+
 
 

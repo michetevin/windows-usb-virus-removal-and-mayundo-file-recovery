@@ -1,0 +1,67 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Windows.Forms;
+using System.Web.Script.Serialization;
+
+static class Review {
+    const string Endpoint="https://antivirus.innova.bi/api/v1/reports";
+    public static string Payload(IEnumerable<Hit> hits,string type,string outcome) {
+        var evidence=hits.Where(h=>h.Confirmed || !String.IsNullOrEmpty(h.Indicators))
+            .Take(16).Select(h=>new {
+                family=h.Confirmed && Scanner.Known(h.Hash)?(h.Kind=="MAYUNDO script"?"MAYUNDO":"GPLControl"):"review",
+                sha256=Regex.IsMatch(h.Hash??"","^[A-Fa-f0-9]{64}$")?h.Hash.ToUpperInvariant():"",
+                hosts=(h.Indicators??"").Split(',').Where(x=>Regex.IsMatch(x,@"^[a-z0-9.-]{3,253}$")).Distinct().Take(4).ToArray()
+            }).ToArray();
+        return new JavaScriptSerializer().Serialize(new {version=1,scope=type,utc=DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),outcome=outcome,evidence=evidence});
+    }
+    public static bool Valid(string json) {
+        if(String.IsNullOrEmpty(json) || json.Length>24000 || Regex.IsMatch(json,@"[^\x20-\x7e]")) return false;
+        try {
+            var serializer=new JavaScriptSerializer {RecursionLimit=6};
+            var obj=serializer.Deserialize<Dictionary<string,object>>(json);
+            if(obj.Count!=5 || !Object.Equals(obj["version"],1) ||
+               !new[]{"pc","drive"}.Contains((string)obj["scope"]) ||
+               !new[]{"detected","processed","incomplete"}.Contains((string)obj["outcome"]) ||
+               !Regex.IsMatch((string)obj["utc"],@"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")) return false;
+            var list=(System.Collections.IList)obj["evidence"];
+            if(list.Count>16) return false;
+            foreach(Dictionary<string,object> item in list) {
+                if(item.Count!=3 || !new[]{"MAYUNDO","GPLControl","review"}.Contains((string)item["family"]) ||
+                   !Regex.IsMatch((string)item["sha256"],@"^[A-F0-9]{64}$"))return false;
+                var hosts=(System.Collections.IList)item["hosts"];
+                if(hosts.Count>4)return false;
+                foreach(string s in hosts) if(!Regex.IsMatch(s,@"^[a-z0-9.-]{3,253}$")) return false;
+            }
+            return serializer.Serialize(obj)==json;
+        } catch {return false;}
+    }
+    public static bool Confirm(Form parent,string payload) {
+        using(var f=new Form {Text="Review before sending",Width=720,Height=470,StartPosition=FormStartPosition.CenterParent,MinimizeBox=false}){
+            var note=new Label {Dock=DockStyle.Top,Height=95,Text="Send only the text below to "+Endpoint+"?\r\nHostnames can be private. The server also sees your IP address. No files, file paths, user names or raw DNS logs are attached. Cancel keeps it local.",Padding=new Padding(10)};
+            var body=new TextBox {Dock=DockStyle.Fill,Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Text=payload};
+            var buttons=new FlowLayoutPanel {Dock=DockStyle.Bottom,Height=52};
+            var cancel=new Button {Text="Keep local",AutoSize=true,DialogResult=DialogResult.Cancel};
+            var send=new Button {Text="Send this report once",AutoSize=true,DialogResult=DialogResult.Yes};
+            buttons.Controls.AddRange(new Control[]{cancel,send});
+            f.Controls.AddRange(new Control[]{body,note,buttons});
+            f.CancelButton=cancel; f.AcceptButton=cancel; f.ActiveControl=cancel;
+            return f.ShowDialog(parent)==DialogResult.Yes;
+        }
+    }
+    public static void Send(string payload) {
+        var data=Encoding.UTF8.GetBytes(payload);
+        var r=(HttpWebRequest)WebRequest.Create(Endpoint);
+        r.AllowAutoRedirect=false; r.UseDefaultCredentials=false;r.Method="POST";r.ContentType="application/json";
+        r.Timeout=12000;r.ReadWriteTimeout=12000;r.ContentLength=data.Length;r.KeepAlive=false;
+        using(var stream=r.GetRequestStream()) stream.Write(data,0,data.Length);
+        using(var response=(HttpWebResponse)r.GetResponse())
+            if(response.StatusCode!=HttpStatusCode.Created) throw new IOException("Unconfirmed delivery.");
+    }
+}
+
+

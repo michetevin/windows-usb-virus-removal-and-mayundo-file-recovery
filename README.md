@@ -1,32 +1,44 @@
-# MayundoGuard
-Portable Windows 11 beta for offline inspection of MAYUNDO and GPLControl. MIT licensed. No installation, administrator privileges, network requests, automatic startup, service or telemetry. Keep Defender enabled. The release is unsigned. Never bypass a security warning.
+# MayundoGuard 0.3 beta
 
-[Download the portable build and checksum](https://github.com/michetevin/MayundoGuard/releases/tag/v0.2.0-beta.1)
+[Download MayundoGuard-0.3.exe](https://github.com/michetevin/MayundoGuard/releases/download/v0.3.0-beta.1/MayundoGuard-0.3.exe) · [Checksums](https://github.com/michetevin/MayundoGuard/releases/download/v0.3.0-beta.1/SHA256SUMS.txt)
 
-## First inspection
-1. Run MayundoGuard-0.2.exe from a trusted local disk. Use **Check PC** for selected startup locations. Only scan with the owner's consent.
-2. Enable **Monitor USB** and approve each drive. This polls ready removable drives and tries Windows Storage for USB disks every three seconds while idle. Closing the app ends monitoring. If a drive is missed, use **Scan drive or folder**. Avoid opening shortcuts or scripts. Prefer a dedicated isolated PC for suspect media. This utility cannot block devices or prevent execution by other applications.
-3. Review the location on screen and save the report before disconnecting. Check coverage warnings. A clear report is no guarantee. Treat suspicious shortcuts and hidden folders as evidence. Preserve originals. Do not format the drive.
-4. Use **Back up document** only for a document you have independently identified and scanned with Defender. Type its full path if hidden. Select a trusted separate disk. This creates a byte-verified .backup file. The utility cannot certify document safety.
-5. Select one EXACT match and choose **Quarantine selected**. Approve the specific file. It is rehashed under an exclusive handle, encrypted for this Windows user with DPAPI and verified before removal. A fresh scan follows. Review-only detections, shortcuts and registry entries remain untouched. Check Defender and rescan the PC and drive separately before reuse.
-6. **Recover inert copy** writes a new .disabled file. Keep it isolated. Do not open or execute it. An extension does not make malicious bytes safe. The vault stays intact. Keep the same Windows account and profile. The vault and backup preserve primary contents only, not paths, permissions, timestamps or alternate streams. Limit 64 MiB. No overwriting.
+Portable, unsigned Windows 11 utility for MAYUNDO and GPLControl. Only the EXE is needed. No installation, PowerShell, account, background service or automatic startup. Keep Defender enabled. Do not bypass security warnings. Prefer an isolated computer for suspected media.
 
-## Restoring a nested folder
+## Use the app
 
-See the [recovery guide](RECOVERY.md) for the optional Recover.ps1 companion. It creates a private verified backup before moving content out of Explorer\MAYUNDO. The scanner itself never moves a folder.
+1. Double-click the EXE from a trusted local disk. Approve **Check PC** or choose No for USB monitoring only. Monitoring runs while the window is open. Approve each drive scan. If a device is missed, select its root with **Scan drive or folder**. Never open suspicious shortcuts.
+2. Review findings. Choose **Clean and restore** or accept the prompt that appears for exact matches or supported recovery folders. The confirmation covers the displayed target and actions. Declining leaves the files alone. An ordinary scan saves a local report even if you decline cleanup.
+3. Keep the drive connected until verification and rescan finish. Check coverage warnings and any remaining review items. **Windows Security** opens Defender for unresolved detections. A zero count cannot guarantee a clean machine.
+4. **Local reports** opens %LOCALAPPDATA%\MayundoGuard. Keep recovery backups until you have independently checked your files. Each cleanup and its rescan share a local report. The **Review & send** button is separate and optional.
 
-## Evidence and privacy
-Each scan writes a separate UTC text file under %LOCALAPPDATA%\MayundoGuard. Quarantine actions appear in the original report with a random vault filename under Vault. The screen shows local paths. Reports omit paths beyond drive roots, account names, machine IDs, full URLs, document contents and unrelated browsing history. Review hostnames before sharing because they may contain private labels. No uploads. Directory access, antivirus and Windows shell dialogs are subject to Windows settings. Remove reports manually when no longer needed.
+## Cleanup safeguards
 
-Static hosts come from literal HTTP(S) URLs in known files or suspicious scripts and launcher shortcuts. Obfuscation, separate strings, raw addresses and other protocols can evade extraction. Exact host or IP matches in existing DNS Client and Sysmon records are reported separately. Up to seven days, 3000 events, four seconds and 100 matches per channel. No live packet capture or DNS resolution. Disabled or inaccessible logging means evidence may be missing. A DNS lookup does not prove a successful connection or identify the malware as its source.
+Only the two exact SHA-256 matches in [Scanner.cs](Scanner.cs) qualify for quarantine. One matches the [published MAYUNDO script](AUDIT.md), the other a [GPLControl sample](https://tools.malwaretips.com/file-scan/3f3e84744c41d44ce8ec2cbbb6e97b837b5ea9e18cadee57781497ad23d80e09). Suspicious names alone never authorize deletion. No upstream batch code is used.
 
-## Scope
-Hashes local files in memory, including hidden content, without retaining ordinary files. Skips linked and offline entries. Limits per scan include 128 MiB per file, 8 GiB total, 100000 entries, depth 64 and 2000 findings. Text heuristics read the first 512 KiB. Archives are not unpacked. Host checks cover selected profile.js paths, Public Libraries, two current-user Run value names and Startup folders. Blank startup commands are ignored. Other accounts, tasks, services, running processes and memory are outside scope. Never rely on this beta alone for containment.
+The vault rechecks each file under an exclusive handle and verifies its encrypted Windows DPAPI copy before removal. **Recover inert copy** writes a .disabled file under the same Windows account. Never execute it. Vault and single-document backups support primary content up to 64 MiB. They do not preserve alternate streams, ACLs or full file metadata.
 
-Only two SHA-256 fingerprints qualify for quarantine. See [MAYUNDO research and static audit](AUDIT.md) and [GPLControl sample analysis](https://tools.malwaretips.com/file-scan/3f3e84744c41d44ce8ec2cbbb6e97b837b5ea9e18cadee57781497ad23d80e09). No upstream cleanup code or samples are included.
+PC cleanup checks selected profile.js and GPLControl paths, startup folders and current-user Helper and GPLControl Run values. Only directly matching plain startup commands are removed after the corresponding exact malware file is quarantined. Their original names and commands are backed up locally using DPAPI. Running processes, services, scheduled tasks and other accounts can require additional cleanup. No blanket process termination or registry deletion.
 
-## Build and test
-Run ./build.ps1 in PowerShell from this folder. Uses Windows .NET Framework 4.8 csc, no packages. Tests use synthetic text, a fake shortcut and local encrypted fixtures. No live malware, hardware USB integration or infected-machine testing. Outputs appear in bin. Verify release downloads with Get-FileHash and compare SHA256SUMS.txt.
+Windows Defender exposes a global removal operation. The app only requests it after quarantine when the sole active detection is Packunwan with matching file resources and it rechecks the active list. The list can change concurrently. Other alerts and permissions problems require Windows Security. History remains intact.
 
+## Built-in folder recovery
 
-[Read the anonymized field notes](FIELD-NOTES.md) for the observed USB layout and Defender follow-up.
+USB root scans support FAT32 and exFAT with a single MAYUNDO or Explorer\MAYUNDO folder. A private Recovery-* folder contains Files and private-checksums.txt. The backup includes personal files and must never be shared. Allow enough free space on the PC. The app verifies the local backup, moves top-level entries without overwriting, checks restored SHA-256 values and removes only empty wrappers. It preserves the directory structure and existing hidden flags. The companion script from the older [recovery guide](RECOVERY.md) is optional.
+
+Unsupported file types, unrecognized folder settings, name conflicts, unreadable files, multiple layouts, missing space or drive changes can block recovery. Consult [Recovery.cs](Recovery.cs) for allowed extensions. File types and byte verification cannot establish safety. Use a stable drive with no concurrent writers. Multiple moves are not atomic. On interruption, keep both copies and compare the remaining source and root with the private backup before retrying. Scan restored documents with Defender before use.
+
+## Local logs and optional sharing
+
+The app uses no network service for detection. It checks existing DNS Client and Sysmon logs for exact matches to literal hosts from flagged files. Up to seven days, 3000 events, four seconds and 100 matches per channel. A URL or DNS event cannot prove malicious contact. It never resolves sample domains. Reports omit ordinary filenames and unrelated DNS history. Local file paths appear on screen. [Field notes](FIELD-NOTES.md)
+
+For sharing, select a local .review.json file and inspect the exact JSON. **Keep local** is the default. **Send this report once** sends a single HTTPS POST to https://antivirus.innova.bi/api/v1/reports without redirects. Consent applies to that summary only. No automatic uploads, connectivity checks, queued retries, raw logs, device identifiers, usernames, documents or samples. Static hostnames may be sensitive. The receiving service sees the source IP. If delivery is unconfirmed, the file stays local. A later manual retry could duplicate a submission.
+
+Summaries contain version, UTC timestamp, scope, processing status and at most 16 findings with family, SHA-256 and up to four static hosts each. Processed means actions ran. Consult the local rescan for the final state. Availability depends on a configured HTTPS receiver.
+
+## Limits and development
+
+The scanner reads local file contents without running them. Per scan limits include 128 MiB per file, 8 GiB total, 100000 entries, 64 levels and 2000 findings. Text checks inspect up to 512 KiB. No archive unpacking. Reparse and offline entries are skipped. Removable and Windows Storage USB volumes are polled every three seconds while idle. The tool does not prevent execution by other programs.
+
+Developers can run ./build.ps1 with PowerShell 7 on Windows and .NET Framework 4.8 csc. Inert tests cover hashes, quarantine safeguards, two folder layouts, collisions, hidden attributes, unreviewed types, report filtering and startup matching. No live malware execution. The 0.3 workflow has not yet been tested on physical infected media.
+
+The optional Node 22+ reference receiver uses REVIEW_DIRECTORY outside the web root and listens on loopback port 8787. Run node receiver-test.mjs for an isolated synthetic test. For hosting, configure HTTPS, request rate and size limits, retention, private filesystem permissions and access control. Treat submissions as untrusted and never visit submitted hostnames.
