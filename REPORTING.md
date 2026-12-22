@@ -27,3 +27,7 @@ Use Reports for individual submissions, Variants for distinct SHA-256 groups, an
 Version 1 reports contain static hosts. Version 2 adds one signal per host in the same order. Static means no matched event was supplied, including when history was unavailable. DNS indicates a matching DNS Client or Sysmon lookup. Connection indicates a matching Sysmon event 3. Both may be reported together. These are machine-wide observations and cannot attribute a connection to the suspected file. Distinct hashes do not necessarily imply distinct virus families. The reviewer should corroborate untrusted claims.
 
 Deployment requires Cloudflare Access covering /dashboard and its subpaths, one allowlisted owner, and Worker bindings ISSUER (Access team HTTPS origin), AUD (application audience), OWNER (email secret), REPORTS and LIMIT. Without identity bindings the dashboard denies access. Verify the signed Access JWT, owner, expiry, audience and issuer on every page and data request. Never put identity settings in the repository. Run node dashboard-test.mjs for synthetic authentication, intake and rendering checks.
+
+## Innova Guard
+
+The public report service is [Innova Guard](https://guard.innova.bi). Both guard.innova.bi and antivirus.innova.bi accept the same individually approved POST format and use the same private storage and expiration. Existing MayundoGuard applications keep their original upload URL. The new alias redirects owner login to the existing Cloudflare Access protected dashboard. No public report feed is available.
