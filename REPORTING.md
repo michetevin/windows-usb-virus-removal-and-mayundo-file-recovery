@@ -28,6 +28,8 @@ Version 1 reports contain static hosts. Version 2 adds one signal per host in th
 
 Deployment requires Cloudflare Access covering /dashboard and its subpaths, one allowlisted owner, and Worker bindings ISSUER (Access team HTTPS origin), AUD (application audience), OWNER (email secret), REPORTS and LIMIT. Without identity bindings the dashboard denies access. Verify the signed Access JWT, owner, expiry, audience and issuer on every page and data request. Never put identity settings in the repository. Run node dashboard-test.mjs for synthetic authentication, intake and rendering checks.
 
-## Innova Guard
+## GLP Removal
 
-The public report service is [Innova Guard](https://guard.innova.bi). Both guard.innova.bi and antivirus.innova.bi accept the same individually approved POST format and use the same private storage and expiration. Existing MayundoGuard applications keep their original upload URL. The new alias redirects owner login to the existing Cloudflare Access protected dashboard. No public report feed is available.
+The public report service is [GLP Removal](https://glp-removal.innova.bi). Both glp-removal.innova.bi and antivirus.innova.bi accept the same individually approved POST format and use the same private storage and expiration. Existing MayundoGuard applications keep their original upload URL. The new alias redirects owner login to the existing Cloudflare Access protected dashboard. No public report feed is available.
+
+

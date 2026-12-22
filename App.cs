@@ -28,7 +28,7 @@ class Guard : Form {
         Application.Run(new Guard());
     }
     bool Ask(string message) {
-        return MessageBox.Show(this,message,"MayundoGuard",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
+        return MessageBox.Show(this,message,"GLP Removal",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes;
     }
     void Button(string title,Action act) {
         var b=new Button {Text=title,AutoSize=true,Height=32};
@@ -36,7 +36,7 @@ class Guard : Form {
         bar.Controls.Add(b);
     }
     public Guard() {
-        Text="MayundoGuard   /   Offline USB inspection   /   0.4 beta";
+        Text="GLP Removal   /   Offline USB inspection   /   0.4.1 beta";
         Font=new Font("Segoe UI",10); ClientSize=new Size(1080,660); MinimumSize=new Size(780,510);
         Controls.AddRange(new Control[]{rows,details,status,bar});
         rows.Columns.Add("Evidence",110); rows.Columns.Add("Finding",265); rows.Columns.Add("Location (local only)",370); rows.Columns.Add("Static hosts",220);
@@ -210,7 +210,7 @@ class Guard : Form {
                 string body=File.ReadAllText(path);
                 if(!Review.Valid(body)) throw new IOException();
                 if(!await Review.RequestApproval(this,body)){status.Text="Kept local. Nothing sent.";return;}
-                status.Text="Report accepted by antivirus.innova.bi.";
+                status.Text="Report accepted by glp-removal.innova.bi.";
             }
         } catch {status.Text="Delivery unconfirmed. Local report retained. No automatic retry.";MessageBox.Show(status.Text);}
         finally {working=false;bar.Enabled=true;}
@@ -234,6 +234,8 @@ class Guard : Form {
         }
     }
 }
+
+
 
 
 

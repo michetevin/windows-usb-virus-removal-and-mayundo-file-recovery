@@ -48,9 +48,11 @@ const row=list.children[0];row.open=true;row.ontoggle();
 assert.equal(row.children.length,2);
 assert.match(JSON.stringify(row),/test\[\.\]invalid/);
 console.log('Owner checks, expiry, v1/v2 ingestion, inbox, hash groups, domain filters and details passed.');
-const alias='https://guard.innova.bi';
+const alias='https://glp-removal.innova.bi';
 const login=await worker.fetch(new Request(alias+'/dashboard'),env);
 assert.equal(login.status,302);
 assert.equal(login.headers.get('location'),base+'/dashboard');
-assert.match(await (await worker.fetch(new Request(alias),env)).text(),/Innova Guard/);
+assert.match(await (await worker.fetch(new Request(alias),env)).text(),/GLP Removal/);
 assert.equal((await worker.fetch(new Request(alias+'/api/v1/reports'),env)).status,405);
+
+

@@ -9,7 +9,7 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 
 static class Review {
-    const string Endpoint="https://antivirus.innova.bi/api/v1/reports";
+    const string Endpoint="https://glp-removal.innova.bi/api/v1/reports";
     public static string Payload(IEnumerable<Hit> hits,string type,string outcome,IEnumerable<string> history=null) {
         var events=(history??Enumerable.Empty<string>()).ToArray();
         Func<string,string> signal=host=>{
@@ -84,6 +84,8 @@ static class Review {
             if(response.StatusCode!=HttpStatusCode.Created) throw new IOException("Unconfirmed delivery.");
     }
 }
+
+
 
 
 

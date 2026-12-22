@@ -1,6 +1,6 @@
-# MayundoGuard 0.4 beta
+# GLP Removal 0.4.1 beta — Windows USB virus removal and MAYUNDO file recovery
 
-[Download MayundoGuard-0.4.exe](https://github.com/michetevin/MayundoGuard/releases/download/v0.4.0-beta.1/MayundoGuard-0.4.exe) · [Checksums](https://github.com/michetevin/MayundoGuard/releases/download/v0.4.0-beta.1/SHA256SUMS.txt)
+[Download GLP-Removal-0.4.1.exe](https://github.com/michetevin/windows-usb-virus-removal-and-mayundo-file-recovery/releases/download/v0.4.1-beta.1/GLP-Removal-0.4.1.exe) · [Checksums](https://github.com/michetevin/windows-usb-virus-removal-and-mayundo-file-recovery/releases/download/v0.4.1-beta.1/SHA256SUMS.txt)
 
 Portable, unsigned Windows 11 utility for MAYUNDO and GPLControl. Only the EXE is needed. No installation, PowerShell, account, background service or automatic startup. Keep Defender enabled. Do not bypass security warnings. Prefer an isolated computer for suspected media.
 
@@ -31,7 +31,7 @@ Unsupported file types, unrecognized folder settings, name conflicts, unreadable
 
 The app uses no network service for detection. It checks existing DNS Client and Sysmon logs for exact matches to literal hosts from flagged files. Up to seven days, 3000 events, four seconds and 100 matches per channel. A URL or DNS event cannot prove malicious contact. It never resolves sample domains. Reports omit ordinary filenames and unrelated DNS history. Local file paths appear on screen. [Field notes](FIELD-NOTES.md)
 
-For sharing, select a local .review.json file and inspect the exact JSON. **Keep local** is the default. **Send this report once** sends a single HTTPS POST to https://antivirus.innova.bi/api/v1/reports without redirects. Consent applies to that summary only. No automatic uploads, connectivity checks, queued retries, raw logs, device identifiers, usernames, documents or samples. Static hostnames may be sensitive. The receiving service sees the source IP. If delivery is unconfirmed, the file stays local. A later manual retry could duplicate a submission.
+For sharing, select a local .review.json file and inspect the exact JSON. **Keep local** is the default. **Send this report once** sends a single HTTPS POST to https://glp-removal.innova.bi/api/v1/reports without redirects. Consent applies to that summary only. No automatic uploads, connectivity checks, queued retries, raw logs, device identifiers, usernames, documents or samples. Static hostnames may be sensitive. The receiving service sees the source IP. If delivery is unconfirmed, the file stays local. A later manual retry could duplicate a submission.
 
 Summaries contain version, UTC timestamp, scope, processing status and at most 16 findings with family, SHA-256 and up to four static hosts each. Version 0.4 also previews and shares matching DNS and connection flags, never raw events. Processed means actions ran. Consult the local rescan for the final state. The live Cloudflare Worker stores accepted summaries privately for 30 days from receipt. Local copies remain until you delete them. Versions before 0.3.1 cannot upload to this endpoint. See [deployment details](REPORTING.md).
 
@@ -42,5 +42,7 @@ The scanner reads local file contents without running them. Per scan limits incl
 Developers can run ./build.ps1 with PowerShell 7 on Windows and .NET Framework 4.8 csc. Inert tests cover hashes, quarantine safeguards, two folder layouts, collisions, hidden attributes, unreviewed types, report filtering and startup matching. No live malware execution. The 0.3 workflow has not yet been tested on physical infected media.
 
 The optional Node 22+ reference receiver uses REVIEW_DIRECTORY outside the web root and listens on loopback port 8787. Run node receiver-test.mjs for an isolated synthetic test. For hosting, configure HTTPS, request rate and size limits, retention, private filesystem permissions and access control. Treat submissions as untrusted and never visit submitted hostnames.
+
+
 
 
