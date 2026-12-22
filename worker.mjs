@@ -89,7 +89,7 @@ buttons.forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
 $('#q').oninput=render;$('#filter').onchange=render;$('#refresh').onclick=load;load();
 </script></html>`;
 const reviewOrigin='https://review.innova.bi';
-const security={'cache-control':'private, no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff','x-frame-options':'DENY','content-security-policy':"default-src 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'"};
+const security={'cache-control':'private, no-store','referrer-policy':'same-origin','x-content-type-options':'nosniff','x-frame-options':'DENY','content-security-policy':"default-src 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'"};
 const cookie=(name,v,seconds)=>'__Host-'+name+'='+v+'; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age='+seconds;
 const readCookie=(request,name)=>(request.headers.get('Cookie')||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('__Host-'+name+'='))?.split('=')[1]||'';
 const clean=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -158,7 +158,7 @@ async function review(request,env,ctx){
  return dashboard(request,env,owner);
 }
 async function dashboard(request,env,owner){
- const headers={'cache-control':'private, no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff','x-frame-options':'DENY'};
+ const headers={'cache-control':'private, no-store','referrer-policy':'same-origin','x-content-type-options':'nosniff','x-frame-options':'DENY'};
 
  const cursor=request.headers.get('X-Report-Page');
  if(!cursor){
@@ -206,6 +206,7 @@ export default {
   return reply(201);
  }
 };
+
 
 
 

@@ -33,6 +33,7 @@ async function loginAs(email){
  assert.equal((await call('/verify',c,{code})).status,401);
  return cookie(res);
 }
+assert.equal((await call('/')).headers.get('referrer-policy'),'same-origin');
 const session=await loginAs(owner),email='reader@example.invalid';
 assert.equal((await call('/people',session,{email,action:'add'},{origin:'https://evil.invalid'})).status,403);
 assert.equal((await call('/people',session,{email,action:'add'})).status,303);
@@ -86,3 +87,4 @@ assert.equal((await worker.fetch(new Request(alias+'/api/v1/reports'),env)).stat
 
 await call('/logout',session,{submit:'ok'});
 assert.equal((await get(session,true)).status,403);
+
