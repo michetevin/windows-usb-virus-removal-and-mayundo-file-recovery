@@ -28,3 +28,5 @@ Only two SHA-256 fingerprints qualify for quarantine. See [MAYUNDO research and 
 ## Build and test
 Run ./build.ps1 in PowerShell from this folder. Uses Windows .NET Framework 4.8 csc, no packages. Tests use synthetic text, a fake shortcut and local encrypted fixtures. No live malware, hardware USB integration or infected-machine testing. Outputs appear in bin. Verify release downloads with Get-FileHash and compare SHA256SUMS.txt.
 
+
+[Read the anonymized field notes](FIELD-NOTES.md) for the observed USB layout and Defender follow-up.
